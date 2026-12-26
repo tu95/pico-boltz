@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ARCH="${PICO_BOLTZ_ARCH:-sm_110a}"
+ARCH="${PICO_BOLTZ2_ARCH:-sm_110a}"
 NVCC="${NVCC:-nvcc}"
-if [ -n "${PICO_BOLTZ_CXX:-}" ]; then
-  CXXBIN="${PICO_BOLTZ_CXX}"
+if [ -n "${PICO_BOLTZ2_CXX:-}" ]; then
+  CXXBIN="${PICO_BOLTZ2_CXX}"
 else
   CXXBIN=""
   for cand in g++ g++-14 g++-13 g++-12 c++ clang++; do
@@ -14,11 +14,11 @@ else
     fi
   done
   if [ -z "${CXXBIN}" ]; then
-    echo "[pico-boltz] ERROR: no C++ host compiler found (set PICO_BOLTZ_CXX)." >&2
+    echo "[pico-boltz2] ERROR: no C++ host compiler found (set PICO_BOLTZ2_CXX)." >&2
     exit 1
   fi
 fi
-OUT="${ROOT}/pico_boltz/libpico_boltz.so"
+OUT="${ROOT}/pico_boltz2/libpico_boltz2.so"
 
 CUDA_INC_FLAGS=""
 CUDA_LIB_FLAGS=""
@@ -29,7 +29,7 @@ if [ -n "${CUDA_LIB_DIR:-}" ]; then
   CUDA_LIB_FLAGS="-L${CUDA_LIB_DIR}"
 fi
 
-echo "[pico-boltz] Building ${OUT} for ${ARCH} with ${NVCC} (ccbin=${CXXBIN})..."
+echo "[pico-boltz2] Building ${OUT} for ${ARCH} with ${NVCC} (ccbin=${CXXBIN})..."
 "${NVCC}" -O3 -std=c++17 -arch="${ARCH}" \
   -ccbin "${CXXBIN}" \
   -Xcompiler -fPIC -shared \
@@ -38,7 +38,7 @@ echo "[pico-boltz] Building ${OUT} for ${ARCH} with ${NVCC} (ccbin=${CXXBIN})...
   "${ROOT}/csrc/diffusion_kernels.cu" \
   "${ROOT}/csrc/pairformer_kernels.cu" \
   "${ROOT}/csrc/triangle_attention.cu" \
-  "${ROOT}/csrc/pico_boltz_capi.cu" \
+  "${ROOT}/csrc/pico_boltz2_capi.cu" \
   -lcublas -o "${OUT}"
 ls -lh "${OUT}"
-echo "[pico-boltz] Build complete!"
+echo "[pico-boltz2] Build complete!"

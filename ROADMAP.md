@@ -1,11 +1,11 @@
-# `pico-boltz` Roadmap & Engineering Status
+# `pico-boltz2` Roadmap & Engineering Status
 
 Every phase obeys the **Strict Zero-Loss Scientific Parity Iron Law**: no kernel or runtime change is merged unless verified by `bench/eval_parity.py` and standalone unit parity suites against official upstream PyTorch `Boltz-2` under identical seeds and inputs.
 
 ---
 
 ## Phase 0 — Baseline, Scientific Parity Gate & Operator Profiling *(Complete)*
-- [x] Create public MIT repository [`tu95/pico-boltz`](https://github.com/tu95/pico-boltz)
+- [x] Create public MIT repository [`tu95/pico-boltz2`](https://github.com/tu95/pico-boltz2)
 - [x] Build canonical 5-case biological benchmark suite (`bench/suite/`, spanning `N ≈ 288 → 1,255` tokens, structure + binding affinity)
 - [x] Build strict zero-loss scientific & tensor parity evaluator (`bench/eval_parity.py` + `tests/test_eval_parity.py`):
   - Kabsch-aligned **All-Atom RMSD**, **Cα RMSD**, **Ligand Heavy-Atom RMSD** (receptor-aligned & self-aligned)
@@ -33,11 +33,11 @@ Every phase obeys the **Strict Zero-Loss Scientific Parity Iron Law**: no kernel
 
 ---
 
-## Phase 2 — Knife 3: Zero-Copy Fast Checkpoint Loader & Persistent Warm Daemon (`pico_boltz/`) *(Complete)*
-- [x] **Knife 3A — Zero-Copy `mmap` + Skip-SciPy-Init Checkpoint Loader (`pico_boltz/fast_ckpt.py`)**:
+## Phase 2 — Knife 3: Zero-Copy Fast Checkpoint Loader & Persistent Warm Daemon (`pico_boltz2/`) *(Complete)*
+- [x] **Knife 3A — Zero-Copy `mmap` + Skip-SciPy-Init Checkpoint Loader (`pico_boltz2/fast_ckpt.py`)**:
   - Root-caused `36.8 s` of upstream `41.5 s` cold load to 472 redundant `scipy.stats.truncnorm.rvs()` CPU calls during `Boltz2.__init__` immediately overwritten by `load_state_dict()`
   - Zero-copy `torch.load(..., mmap=True)` + `assign=True` + safe strict-mode init skip: **`22.32 s → 1.47 s` (`15.2×` faster single ckpt)**, **`41.6 s → 3.0 s` dual ckpt**, verified **`0 / 5,037` bit differences** (`tests/test_fast_ckpt_parity.py`)
-- [x] **Knife 3B — Zero-Dependency Persistent Warm Inference Daemon (`pico_boltz/server.py`) & CLI (`python3 -m pico_boltz`)**:
+- [x] **Knife 3B — Zero-Dependency Persistent Warm Inference Daemon (`pico_boltz2/server.py`) & CLI (`python3 -m pico_boltz2`)**:
   - Stdlib `ThreadingHTTPServer` (`GET /health`, `POST /v1/predict`) keeping patched `struct` + `aff` resident (`3.81 GiB` VRAM, `3.99 s` cold boot)
   - Eliminates `100%` of checkpoint reload (`ckpt_load = 0.0 s`): Case 02 warm end-to-end **`67.4 s`** (`3.29×` vs Eager `221.9 s`, `2.87×` vs NVIDIA `cuEquivariance` `193.2 s`)
 - [x] Add `--strict-affinity-parity` option (`0.000000` 6-decimal affinity parity against upstream `boltz2_aff.ckpt`)
@@ -50,7 +50,7 @@ Every phase obeys the **Strict Zero-Loss Scientific Parity Iron Law**: no kernel
   - `tcgen05` `cta_group::2` 2-SM TMA `TriangleAttention` & `TriangleMultiplication` for `N >= 1,024` ultra-large complexes
   - Portable `sm_121a` (DGX Spark GB10), `sm_120` (RTX 5090 / PRO 6000), and `sm_100` (B200) pre-tuned builds
 - [ ] **Phase 3B — 200-Step Live Diffusion Folding Visualization (`viz/`)**:
-  - Side-by-side split-screen folding race (`Official Boltz-2` vs `pico-boltz` with live stopwatch, VRAM telemetry, and RMSD superposition)
+  - Side-by-side split-screen folding race (`Official Boltz-2` vs `pico-boltz2` with live stopwatch, VRAM telemetry, and RMSD superposition)
   - Automated `Blender + MolecularNodes` & `ChimeraX / PyMOL` rendering scripts from `--dump-trajectory` `.cif` frames
 - [ ] **Phase 3C — Zero-Jitter (`0.000 px`) Private Web Molecular Workbench**:
   - Single-port hardened web console with embedded **`Mol*` (Molstar)** WebGL 3D viewer, live pocket inspection, and batch virtual-screening queue

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone Zero-Loss Unit & Speed Benchmark for pico-boltz Knife 2 (Pairformer):
+Standalone Zero-Loss Unit & Speed Benchmark for pico-boltz2 Knife 2 (Pairformer):
   1. PicoTransitionBF16 vs Official Boltz-2 Transition
   2. PicoTriangleMulBF16 (Outgoing & Incoming) vs Official Eager & Official cuEquivariance 0.10.0
   3. PicoTriangleAttnBF16 (Starting & Ending) vs Official Eager & Official cuEquivariance 0.10.0
@@ -54,7 +54,7 @@ def main() -> int:
         TriangleMultiplicationIncoming,
         TriangleMultiplicationOutgoing,
     )
-    from pico_boltz.patch_boltz2 import (
+    from pico_boltz2.patch_boltz2 import (
         PicoTransitionBF16,
         PicoTriangleAttnBF16,
         PicoTriangleMulBF16,

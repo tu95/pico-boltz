@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone Zero-Loss Unit & Speed Benchmark for pico-boltz Knife 1:
+Standalone Zero-Loss Unit & Speed Benchmark for pico-boltz2 Knife 1:
   1. BF16x6 Exact-FP32 Linear vs PyTorch IEEE FP32_PEDANTIC
   2. Fused Exact-FP32 Flash-Attention-with-Pair-Bias vs Official Boltz-2 AttentionPairBias
   3. Full 24-Layer PicoDiffusionTransformer (eager & CUDA-Graph) vs Official Boltz-2 DiffusionTransformer
@@ -46,8 +46,8 @@ def bench_ms(fn: Any, warmup: int = 3, iters: int = 10) -> float:
 def main() -> int:
     import torch
     from boltz.model.modules.transformersv2 import DiffusionTransformer
-    from pico_boltz.kernels import bf16x6_linear_f32, pack_linear_weight_bf16x3
-    from pico_boltz.patch_boltz2 import PicoDiffusionTransformer
+    from pico_boltz2.kernels import bf16x6_linear_f32, pack_linear_weight_bf16x3
+    from pico_boltz2.patch_boltz2 import PicoDiffusionTransformer
 
     torch.set_float32_matmul_precision("highest")
     torch.manual_seed(42)

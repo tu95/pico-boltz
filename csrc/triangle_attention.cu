@@ -1,5 +1,5 @@
 /*
- * pico-boltz: Native Blackwell sm_110a / Tensor Core Fused Flash-Triangle-Attention (BF16 -> FP32).
+ * pico-boltz2: Native Blackwell sm_110a / Tensor Core Fused Flash-Triangle-Attention (BF16 -> FP32).
  * License: MIT
  *
  * Implements Boltz-2 TriangleAttentionStartingNode & TriangleAttentionEndingNode with 100%
@@ -24,7 +24,7 @@
 #include <cstdint>
 #include <stdexcept>
 
-namespace pico_boltz {
+namespace pico_boltz2 {
 
 // Host launcher declared in pairformer_kernels.cu
 void launch_layernorm_d128(
@@ -408,4 +408,4 @@ void triangle_attn_bf16_forward_cuda(
     }
 }
 
-}  // namespace pico_boltz
+}  // namespace pico_boltz2

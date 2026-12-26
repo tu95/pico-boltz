@@ -4,8 +4,13 @@
 from __future__ import annotations
 
 import os
+import pathlib
 import sys
 import time
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 
 def main() -> int:
@@ -23,7 +28,7 @@ def main() -> int:
         PairformerArgsV2,
     )
     from boltz.model.models.boltz2 import Boltz2
-    from pico_boltz.fast_ckpt import fast_checkpoint_loading
+    from pico_boltz2.fast_ckpt import fast_checkpoint_loading
 
     kw = dict(
         strict=True,

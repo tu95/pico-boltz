@@ -1,7 +1,7 @@
 """
-CLI entry point for pico-boltz:
-  python3 -m pico_boltz predict <input.yaml> [boltz predict flags...]
-  python3 -m pico_boltz serve --host 127.0.0.1 --port 8090 [--cache ~/.boltz]
+CLI entry point for pico-boltz2:
+  python3 -m pico_boltz2 predict <input.yaml> [boltz predict flags...]
+  python3 -m pico_boltz2 serve --host 127.0.0.1 --port 8090 [--cache ~/.boltz]
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ def _cmd_predict(argv: List[str]) -> int:
     import boltz.main as boltz_main
     from boltz.model.models.boltz2 import Boltz2
 
-    from pico_boltz.fast_ckpt import install_fast_checkpoint_loader
-    from pico_boltz.patch_boltz2 import patch_boltz2_model
+    from pico_boltz2.fast_ckpt import install_fast_checkpoint_loader
+    from pico_boltz2.patch_boltz2 import patch_boltz2_model
 
     no_fast_load = "--no-fast-load" in argv
     no_cuda_graph = "--no-cuda-graph" in argv
@@ -42,7 +42,7 @@ def _cmd_predict(argv: List[str]) -> int:
             enable_cuda_graph=not no_cuda_graph,
             fix_affinity_use_kernels=not strict_aff,
         )
-        print(f"[pico-boltz] Accelerated model ready: {pinfo}", flush=True)
+        print(f"[pico-boltz2] Accelerated model ready: {pinfo}", flush=True)
         return model
 
     Boltz2.load_from_checkpoint = classmethod(patched_load)
@@ -54,9 +54,9 @@ def _cmd_predict(argv: List[str]) -> int:
 
 
 def _cmd_serve(argv: List[str]) -> int:
-    from pico_boltz.server import main as serve_main
+    from pico_boltz2.server import main as serve_main
 
-    sys.argv = ["pico-boltz serve"] + argv
+    sys.argv = ["pico-boltz2 serve"] + argv
     return serve_main()
 
 
@@ -64,11 +64,11 @@ def main(argv: List[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h", "--help"):
         print(
-            "pico-boltz: Zero-Loss Blackwell CUDA Accelerator for Official Boltz-2\n"
+            "pico-boltz2: Zero-Loss Blackwell CUDA Accelerator for Official Boltz-2\n"
             "\n"
             "Usage:\n"
-            "  python3 -m pico_boltz predict <input.yaml> [official boltz predict options]\n"
-            "  python3 -m pico_boltz serve [--host 127.0.0.1] [--port 8090] [--cache ~/.boltz]\n"
+            "  python3 -m pico_boltz2 predict <input.yaml> [official boltz predict options]\n"
+            "  python3 -m pico_boltz2 serve [--host 127.0.0.1] [--port 8090] [--cache ~/.boltz]\n"
         )
         return 0
     cmd, rest = args[0], args[1:]
@@ -76,7 +76,7 @@ def main(argv: List[str] | None = None) -> int:
         return _cmd_predict(rest)
     if cmd == "serve":
         return _cmd_serve(rest)
-    print(f"[pico-boltz] Unknown subcommand: {cmd} (expected 'predict' or 'serve')", file=sys.stderr)
+    print(f"[pico-boltz2] Unknown subcommand: {cmd} (expected 'predict' or 'serve')", file=sys.stderr)
     return 2
 
 

@@ -1,5 +1,5 @@
 /*
- * pico-boltz: Native Blackwell Fused Pairformer Kernels (Transition + TriangleMultiplication).
+ * pico-boltz2: Native Blackwell Fused Pairformer Kernels (Transition + TriangleMultiplication).
  * License: MIT
  *
  * 100% Zero-Loss Native BF16/FP32 Semantics:
@@ -22,7 +22,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace pico_boltz {
+namespace pico_boltz2 {
 
 // ---------------------------------------------------------------------------
 // 1. Fused LayerNorm (FP32 or BF16 -> BF16, FP32 internal stats, optional 2D transpose)
@@ -428,4 +428,4 @@ void triangle_mul_bf16_forward_cuda(
     }
 }
 
-}  // namespace pico_boltz
+}  // namespace pico_boltz2

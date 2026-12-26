@@ -1,6 +1,6 @@
 #pragma once
 /*
- * pico-boltz: Exact 24-bit IEEE-754 FP32 Matrix Multiplication via 3-Slice BF16x6 Tensor Cores.
+ * pico-boltz2: Exact 24-bit IEEE-754 FP32 Matrix Multiplication via 3-Slice BF16x6 Tensor Cores.
  * License: MIT
  *
  * Mathematical basis (Zero-Loss Exact FP32 Decomposition):
@@ -28,7 +28,7 @@
 #include <cublas_v2.h>
 #include <cstdint>
 
-namespace pico_boltz {
+namespace pico_boltz2 {
 
 __device__ __forceinline__ void fp32_to_bf16x3(
     float x,
@@ -71,4 +71,4 @@ void bf16x6_gemm_prepacked(
     int K,
     cudaStream_t stream);
 
-}  // namespace pico_boltz
+}  // namespace pico_boltz2

@@ -32,7 +32,7 @@ import torch
 
 
 class WarmBoltz2Engine:
-    """Thread-safe warm resident Boltz-2 inference engine accelerated by pico-boltz."""
+    """Thread-safe warm resident Boltz-2 inference engine accelerated by pico-boltz2."""
 
     def __init__(
         self,
@@ -59,8 +59,8 @@ class WarmBoltz2Engine:
         )
         from boltz.model.models.boltz2 import Boltz2
 
-        from pico_boltz.fast_ckpt import install_fast_checkpoint_loader
-        from pico_boltz.patch_boltz2 import patch_boltz2_model
+        from pico_boltz2.fast_ckpt import install_fast_checkpoint_loader
+        from pico_boltz2.patch_boltz2 import patch_boltz2_model
 
         install_fast_checkpoint_loader()
 
@@ -112,7 +112,7 @@ class WarmBoltz2Engine:
         cleanup_yaml = False
         if not yaml_path and yaml_content:
             name = str(req.get("name", f"job_{int(time.time() * 1000)}")).replace("/", "_")
-            tmp_in = tempfile.mkdtemp(prefix="pico_boltz_in_")
+            tmp_in = tempfile.mkdtemp(prefix="pico_boltz2_in_")
             yaml_path = os.path.join(tmp_in, f"{name}.yaml")
             with open(yaml_path, "w", encoding="utf-8") as f:
                 f.write(yaml_content)
@@ -120,7 +120,7 @@ class WarmBoltz2Engine:
         if not yaml_path or not os.path.exists(yaml_path):
             raise FileNotFoundError(f"YAML input not found: {yaml_path}")
 
-        out_dir = req.get("out_dir") or tempfile.mkdtemp(prefix="pico_boltz_out_")
+        out_dir = req.get("out_dir") or tempfile.mkdtemp(prefix="pico_boltz2_out_")
         os.makedirs(out_dir, exist_ok=True)
 
         seed = int(req.get("seed", 42))
@@ -197,11 +197,11 @@ class WarmBoltz2Engine:
 
 
 def serve(host: str, port: int, cache_dir: str, load_affinity: bool = True) -> None:
-    print(f"[pico-boltz] Booting warm Boltz-2 daemon (cache={cache_dir})...", flush=True)
+    print(f"[pico-boltz2] Booting warm Boltz-2 daemon (cache={cache_dir})...", flush=True)
     engine = WarmBoltz2Engine(cache_dir=cache_dir, load_affinity=load_affinity)
     dev_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
     print(
-        f"[pico-boltz] Ready on http://{host}:{port} | device={dev_name} | "
+        f"[pico-boltz2] Ready on http://{host}:{port} | device={dev_name} | "
         f"cold_boot={engine.load_times_s} | VRAM={torch.cuda.memory_allocated() / 1024**3:.2f} GiB",
         flush=True,
     )
@@ -250,7 +250,7 @@ def serve(host: str, port: int, cache_dir: str, load_affinity: bool = True) -> N
                 self._send_json(500, {"status": "error", "error": str(exc)})
 
         def log_message(self, fmt: str, *args: Any) -> None:
-            print(f"[pico-boltz-http] {self.address_string()} - {fmt % args}", flush=True)
+            print(f"[pico-boltz2-http] {self.address_string()} - {fmt % args}", flush=True)
 
     srv = ThreadingHTTPServer((host, port), Handler)
     try:
@@ -262,7 +262,7 @@ def serve(host: str, port: int, cache_dir: str, load_affinity: bool = True) -> N
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="pico-boltz Persistent Warm Inference Server")
+    ap = argparse.ArgumentParser(description="pico-boltz2 Persistent Warm Inference Server")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--cache", default=os.environ.get("BOLTZ_CACHE", os.path.expanduser("~/.boltz")))

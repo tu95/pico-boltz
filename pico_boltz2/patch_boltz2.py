@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 from torch import nn
 
-from pico_boltz.kernels import (
+from pico_boltz2.kernels import (
     _WS,
     bf16x6_linear_f32,
     get_lib,
@@ -270,7 +270,7 @@ class PicoDiffusionTransformer(nn.Module):
                 cap_stream = torch.cuda.Stream(device=device)
                 cap_stream.wait_stream(torch.cuda.current_stream(device))
                 with torch.cuda.stream(cap_stream):
-                    rc = lib.pico_boltz_diffusion_transformer_forward(
+                    rc = lib.pico_boltz2_diffusion_transformer_forward(
                         s_a.data_ptr(), s_s.data_ptr(), s_bias.data_ptr(), s_m.data_ptr(),
                         self._all_og_w3.data_ptr(), self._layer_ptrs_arr,
                         self.L, BM, N, D, self.H, self.H_inner, multiplicity,
@@ -278,14 +278,14 @@ class PicoDiffusionTransformer(nn.Module):
                         cap_stream.cuda_stream,
                     )
                     if rc != 0:
-                        raise RuntimeError(f"pico_boltz warmup failed: rc={rc}")
+                        raise RuntimeError(f"pico_boltz2 warmup failed: rc={rc}")
                 torch.cuda.current_stream(device).wait_stream(cap_stream)
                 torch.cuda.synchronize(device)
 
                 # Capture CUDA Graph
                 g = torch.cuda.CUDAGraph()
                 with torch.cuda.graph(g, stream=cap_stream):
-                    rc = lib.pico_boltz_diffusion_transformer_forward(
+                    rc = lib.pico_boltz2_diffusion_transformer_forward(
                         s_a.data_ptr(), s_s.data_ptr(), s_bias.data_ptr(), s_m.data_ptr(),
                         self._all_og_w3.data_ptr(), self._layer_ptrs_arr,
                         self.L, BM, N, D, self.H, self.H_inner, multiplicity,
@@ -293,7 +293,7 @@ class PicoDiffusionTransformer(nn.Module):
                         cap_stream.cuda_stream,
                     )
                     if rc != 0:
-                        raise RuntimeError(f"pico_boltz graph capture failed: rc={rc}")
+                        raise RuntimeError(f"pico_boltz2 graph capture failed: rc={rc}")
 
                 entry = {
                     "graph": g,
@@ -335,7 +335,7 @@ class PicoDiffusionTransformer(nn.Module):
         ws_og = _WS.get_og_all(M * 2 * self.L * D, device)
         ws_tmp = _WS.get_tmp(M * max(4 * D, 3 * self.H_inner), device)
         stream = torch.cuda.current_stream(device).cuda_stream
-        rc = get_lib().pico_boltz_diffusion_transformer_forward(
+        rc = get_lib().pico_boltz2_diffusion_transformer_forward(
             a_out.data_ptr(), s_c.data_ptr(), bias_lbhnn.data_ptr(), m_c.data_ptr(),
             self._all_og_w3.data_ptr(), self._layer_ptrs_arr,
             self.L, BM, N, D, self.H, self.H_inner, multiplicity,
@@ -343,7 +343,7 @@ class PicoDiffusionTransformer(nn.Module):
             stream,
         )
         if rc != 0:
-            raise RuntimeError(f"pico_boltz_diffusion_transformer_forward failed: rc={rc}")
+            raise RuntimeError(f"pico_boltz2_diffusion_transformer_forward failed: rc={rc}")
         return a_out
 
 
@@ -585,7 +585,7 @@ def patch_boltz2_model(
     fix_affinity_use_kernels: bool = True,
     patch_affinity_heads: bool = True,
 ) -> Dict[str, Any]:
-    """Attach pico-boltz zero-loss CUDA accelerators to an upstream Boltz2 instance in place."""
+    """Attach pico-boltz2 zero-loss CUDA accelerators to an upstream Boltz2 instance in place."""
     if enable_pico_trimul is None:
         # Native FP32/TF32 TriangleMultiplication preserves exact Boltz-2 pre-einsum FP32 semantics
         enable_pico_trimul = True

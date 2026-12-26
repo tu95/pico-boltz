@@ -12,7 +12,7 @@ import sys
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Run full pico-boltz benchmark & operator profile suite")
+    ap = argparse.ArgumentParser(description="Run full pico-boltz2 benchmark & operator profile suite")
     ap.add_argument("--suite-dir", default="bench/suite")
     ap.add_argument("--out-dir", default="results/baseline_official")
     ap.add_argument("--seed", type=int, default=42)
@@ -66,7 +66,7 @@ def main() -> int:
     with open(summary_path, "w", encoding="utf-8") as f:
         json.dump(rows, f, indent=2)
 
-    print("\n## pico-boltz Suite Summary")
+    print("\n## pico-boltz2 Suite Summary")
     print("| Case | Wall (s) | Peak VRAM (GiB) | Pairformer (s) | Diffusion (s) | Top Hotspot |")
     print("| :--- | ---: | ---: | ---: | ---: | :--- |")
     for r in rows:

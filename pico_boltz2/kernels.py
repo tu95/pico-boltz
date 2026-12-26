@@ -1,4 +1,4 @@
-"""ctypes binding to libpico_boltz.so (Zero PyTorch C++ ABI dependency, CUDA-Graph safe)."""
+"""ctypes binding to libpico_boltz2.so (Zero PyTorch C++ ABI dependency, CUDA-Graph safe)."""
 
 from __future__ import annotations
 
@@ -16,26 +16,26 @@ def get_lib() -> ctypes.CDLL:
     if _LIB is not None:
         return _LIB
     here = os.path.dirname(os.path.abspath(__file__))
-    lib_path = os.path.join(here, "libpico_boltz.so")
+    lib_path = os.path.join(here, "libpico_boltz2.so")
     if not os.path.exists(lib_path):
         raise FileNotFoundError(
             f"{lib_path} not found. Run `bash csrc/build.sh` on your CUDA host first."
         )
     lib = ctypes.CDLL(lib_path)
 
-    lib.pico_boltz_init.argtypes = []
-    lib.pico_boltz_init.restype = ctypes.c_int
+    lib.pico_boltz2_init.argtypes = []
+    lib.pico_boltz2_init.restype = ctypes.c_int
 
-    lib.pico_boltz_pack_linear_weight.argtypes = [
+    lib.pico_boltz2_pack_linear_weight.argtypes = [
         ctypes.c_void_p,
         ctypes.c_void_p,
         ctypes.c_int,
         ctypes.c_int,
         ctypes.c_uint64,
     ]
-    lib.pico_boltz_pack_linear_weight.restype = ctypes.c_int
+    lib.pico_boltz2_pack_linear_weight.restype = ctypes.c_int
 
-    lib.pico_boltz_bf16x6_linear.argtypes = [
+    lib.pico_boltz2_bf16x6_linear.argtypes = [
         ctypes.c_void_p,
         ctypes.c_void_p,
         ctypes.c_void_p,
@@ -46,9 +46,9 @@ def get_lib() -> ctypes.CDLL:
         ctypes.c_int,
         ctypes.c_uint64,
     ]
-    lib.pico_boltz_bf16x6_linear.restype = ctypes.c_int
+    lib.pico_boltz2_bf16x6_linear.restype = ctypes.c_int
 
-    lib.pico_boltz_flash_attn_pair_bias.argtypes = [
+    lib.pico_boltz2_flash_attn_pair_bias.argtypes = [
         ctypes.c_void_p,
         ctypes.c_void_p,
         ctypes.c_void_p,
@@ -62,9 +62,9 @@ def get_lib() -> ctypes.CDLL:
         ctypes.c_int,
         ctypes.c_uint64,
     ]
-    lib.pico_boltz_flash_attn_pair_bias.restype = ctypes.c_int
+    lib.pico_boltz2_flash_attn_pair_bias.restype = ctypes.c_int
 
-    lib.pico_boltz_diffusion_transformer_forward.argtypes = [
+    lib.pico_boltz2_diffusion_transformer_forward.argtypes = [
         ctypes.c_void_p,
         ctypes.c_void_p,
         ctypes.c_void_p,
@@ -83,36 +83,36 @@ def get_lib() -> ctypes.CDLL:
         ctypes.c_void_p,
         ctypes.c_uint64,
     ]
-    lib.pico_boltz_diffusion_transformer_forward.restype = ctypes.c_int
+    lib.pico_boltz2_diffusion_transformer_forward.restype = ctypes.c_int
 
-    lib.pico_boltz_transition_bf16.argtypes = [
+    lib.pico_boltz2_transition_bf16.argtypes = [
         ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64,
     ]
-    lib.pico_boltz_transition_bf16.restype = ctypes.c_int
+    lib.pico_boltz2_transition_bf16.restype = ctypes.c_int
 
-    lib.pico_boltz_triangle_mul_bf16.argtypes = [
+    lib.pico_boltz2_triangle_mul_bf16.argtypes = [
         ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64,
     ]
-    lib.pico_boltz_triangle_mul_bf16.restype = ctypes.c_int
+    lib.pico_boltz2_triangle_mul_bf16.restype = ctypes.c_int
 
-    lib.pico_boltz_triangle_attn_bf16.argtypes = [
+    lib.pico_boltz2_triangle_attn_bf16.argtypes = [
         ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_void_p, ctypes.c_void_p,
         ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint64,
     ]
-    lib.pico_boltz_triangle_attn_bf16.restype = ctypes.c_int
+    lib.pico_boltz2_triangle_attn_bf16.restype = ctypes.c_int
 
-    rc = lib.pico_boltz_init()
+    rc = lib.pico_boltz2_init()
     if rc != 0:
-        raise RuntimeError(f"pico_boltz_init failed with rc={rc}")
+        raise RuntimeError(f"pico_boltz2_init failed with rc={rc}")
     _LIB = lib
     return lib
 
@@ -124,11 +124,11 @@ def pack_linear_weight_bf16x3(weight_nk: torch.Tensor) -> torch.Tensor:
     N, K = w.shape
     out = torch.empty((3 * K, N), device=w.device, dtype=torch.bfloat16)
     stream = torch.cuda.current_stream(w.device).cuda_stream
-    rc = get_lib().pico_boltz_pack_linear_weight(
+    rc = get_lib().pico_boltz2_pack_linear_weight(
         w.data_ptr(), out.data_ptr(), N, K, stream
     )
     if rc != 0:
-        raise RuntimeError(f"pico_boltz_pack_linear_weight failed: rc={rc}")
+        raise RuntimeError(f"pico_boltz2_pack_linear_weight failed: rc={rc}")
     return out
 
 
@@ -203,7 +203,7 @@ def bf16x6_linear_f32(
     ws_a3 = _WS.get_act3(M * 3 * K, x.device)
     stream = torch.cuda.current_stream(x.device).cuda_stream
     bias_ptr = bias.data_ptr() if bias is not None else 0
-    rc = get_lib().pico_boltz_bf16x6_linear(
+    rc = get_lib().pico_boltz2_bf16x6_linear(
         x2d.data_ptr(),
         brev_3kn.data_ptr(),
         bias_ptr,
@@ -215,7 +215,7 @@ def bf16x6_linear_f32(
         stream,
     )
     if rc != 0:
-        raise RuntimeError(f"pico_boltz_bf16x6_linear failed: rc={rc}")
+        raise RuntimeError(f"pico_boltz2_bf16x6_linear failed: rc={rc}")
     return y2d.view(*orig_shape[:-1], N)
 
 
@@ -242,7 +242,7 @@ def diffusion_transformer_forward(
     ws_tmp = _WS.get_tmp(M * max(4 * D, 3 * H_inner), a.device)
     stream = torch.cuda.current_stream(a.device).cuda_stream
 
-    rc = get_lib().pico_boltz_diffusion_transformer_forward(
+    rc = get_lib().pico_boltz2_diffusion_transformer_forward(
         a_out.data_ptr(),
         s_c.data_ptr(),
         pair_bias_lbhnn.data_ptr(),
@@ -262,7 +262,7 @@ def diffusion_transformer_forward(
         stream,
     )
     if rc != 0:
-        raise RuntimeError(f"pico_boltz_diffusion_transformer_forward failed: rc={rc}")
+        raise RuntimeError(f"pico_boltz2_diffusion_transformer_forward failed: rc={rc}")
     return a_out
 
 
@@ -294,14 +294,14 @@ def transition_bf16_forward(
     ws_2h = _WS._get_buf("pf_bf16_b", M * 2 * H, x.device, torch.bfloat16)
     ws_h = _WS._get_buf("pf_bf16_c", M * H, x.device, torch.bfloat16)
     stream = torch.cuda.current_stream(x.device).cuda_stream
-    rc = get_lib().pico_boltz_transition_bf16(
+    rc = get_lib().pico_boltz2_transition_bf16(
         x_in.data_ptr(), x_is_f32, norm_w.data_ptr(), norm_b.data_ptr(),
         w12.data_ptr(), w3.data_ptr(), out_t.data_ptr(),
         ws_ln.data_ptr(), ws_2h.data_ptr(), ws_h.data_ptr(),
         M, D, H, 1 if add_residual else 0, stream,
     )
     if rc != 0:
-        raise RuntimeError(f"pico_boltz_transition_bf16 failed: rc={rc}")
+        raise RuntimeError(f"pico_boltz2_transition_bf16 failed: rc={rc}")
     return out_t.view(orig_shape)
 
 
@@ -345,7 +345,7 @@ def triangle_mul_bf16_forward(
     stream = torch.cuda.current_stream(x.device).cuda_stream
     lib = get_lib()
     for b in range(B):
-        rc = lib.pico_boltz_triangle_mul_bf16(
+        rc = lib.pico_boltz2_triangle_mul_bf16(
             x_in[b].data_ptr(), x_is_f32, m_f32[b].data_ptr(),
             norm_in_w.data_ptr(), norm_in_b.data_ptr(), w_in5.data_ptr(),
             norm_out_w.data_ptr(), norm_out_b.data_ptr(), w_pout.data_ptr(),
@@ -354,7 +354,7 @@ def triangle_mul_bf16_forward(
             N, 1 if outgoing else 0, 1 if add_residual else 0, stream,
         )
         if rc != 0:
-            raise RuntimeError(f"pico_boltz_triangle_mul_bf16 failed: rc={rc}")
+            raise RuntimeError(f"pico_boltz2_triangle_mul_bf16 failed: rc={rc}")
     return out_t
 
 
@@ -390,7 +390,7 @@ def triangle_attn_bf16_forward(
     stream = torch.cuda.current_stream(x.device).cuda_stream
     lib = get_lib()
     for b in range(B):
-        rc = lib.pico_boltz_triangle_attn_bf16(
+        rc = lib.pico_boltz2_triangle_attn_bf16(
             x_in[b].data_ptr(), x_is_f32, m_f32[b].data_ptr(),
             ln_w.data_ptr(), ln_b.data_ptr(), w_qkvgb.data_ptr(), w_o.data_ptr(),
             out_t[b].data_ptr(),
@@ -398,5 +398,5 @@ def triangle_attn_bf16_forward(
             N, 1 if starting else 0, 1 if add_residual else 0, stream,
         )
         if rc != 0:
-            raise RuntimeError(f"pico_boltz_triangle_attn_bf16 failed: rc={rc}")
+            raise RuntimeError(f"pico_boltz2_triangle_attn_bf16 failed: rc={rc}")
     return out_t

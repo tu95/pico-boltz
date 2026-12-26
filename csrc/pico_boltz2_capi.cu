@@ -1,5 +1,5 @@
 /*
- * pico-boltz: Stable C ABI for Zero-Loss Blackwell CUDA Kernels (Zero PyTorch C++ ABI Lock-in).
+ * pico-boltz2: Stable C ABI for Zero-Loss Blackwell CUDA Kernels (Zero PyTorch C++ ABI Lock-in).
  * License: MIT
  */
 
@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <vector>
 
-namespace pico_boltz {
+namespace pico_boltz2 {
 
 struct LayerWeights {
     const float* adaln1_s_norm_w;
@@ -133,34 +133,34 @@ static cublasHandle_t get_cublas() {
     if (!g_cublas) {
         cublasStatus_t st = cublasCreate(&g_cublas);
         if (st != CUBLAS_STATUS_SUCCESS) {
-            fprintf(stderr, "[pico-boltz] cublasCreate failed: %d\n", (int)st);
+            fprintf(stderr, "[pico-boltz2] cublasCreate failed: %d\n", (int)st);
             return nullptr;
         }
     }
     return g_cublas;
 }
 
-}  // namespace pico_boltz
+}  // namespace pico_boltz2
 
 extern "C" {
 
-int pico_boltz_init() {
-    return pico_boltz::get_cublas() ? 0 : -1;
+int pico_boltz2_init() {
+    return pico_boltz2::get_cublas() ? 0 : -1;
 }
 
-int pico_boltz_pack_linear_weight(
+int pico_boltz2_pack_linear_weight(
     const float* W_NK,
     void* Brev_3KN,
     int N,
     int K,
     uint64_t stream_u64) {
     cudaStream_t stream = reinterpret_cast<cudaStream_t>(stream_u64);
-    pico_boltz::launch_pack_linear_weight_bf16x3(
+    pico_boltz2::launch_pack_linear_weight_bf16x3(
         W_NK, reinterpret_cast<__nv_bfloat16*>(Brev_3KN), N, K, stream);
     return (int)cudaGetLastError();
 }
 
-int pico_boltz_bf16x6_linear(
+int pico_boltz2_bf16x6_linear(
     const float* X_MK,
     const void* Brev_3KN,
     const float* bias_N,     // nullable
@@ -170,29 +170,29 @@ int pico_boltz_bf16x6_linear(
     int N,
     int K,
     uint64_t stream_u64) {
-    auto handle = pico_boltz::get_cublas();
+    auto handle = pico_boltz2::get_cublas();
     if (!handle) return -1;
     cudaStream_t stream = reinterpret_cast<cudaStream_t>(stream_u64);
     auto* A3 = reinterpret_cast<__nv_bfloat16*>(ws_A3_M3K);
     auto* Brev = reinterpret_cast<const __nv_bfloat16*>(Brev_3KN);
 
-    pico_boltz::launch_split_act_fp32_to_bf16x3(X_MK, A3, M, K, stream);
+    pico_boltz2::launch_split_act_fp32_to_bf16x3(X_MK, A3, M, K, stream);
     try {
-        pico_boltz::bf16x6_gemm_prepacked(handle, A3, Brev, Y_MN, M, N, K, stream);
+        pico_boltz2::bf16x6_gemm_prepacked(handle, A3, Brev, Y_MN, M, N, K, stream);
     } catch (const std::exception& e) {
-        fprintf(stderr, "[pico-boltz] %s\n", e.what());
+        fprintf(stderr, "[pico-boltz2] %s\n", e.what());
         return -2;
     }
     if (bias_N != nullptr) {
         size_t total = (size_t)M * N;
         int threads = 256;
         int blocks = (int)((total + threads - 1) / threads);
-        pico_boltz::add_bias_1d_kernel<<<blocks, threads, 0, stream>>>(Y_MN, bias_N, M, N);
+        pico_boltz2::add_bias_1d_kernel<<<blocks, threads, 0, stream>>>(Y_MN, bias_N, M, N);
     }
     return (int)cudaGetLastError();
 }
 
-int pico_boltz_flash_attn_pair_bias(
+int pico_boltz2_flash_attn_pair_bias(
     const float* qkvg,
     const float* q_bias,
     const float* pair_bias,
@@ -206,7 +206,7 @@ int pico_boltz_flash_attn_pair_bias(
     int mult,
     uint64_t stream_u64) {
     cudaStream_t stream = reinterpret_cast<cudaStream_t>(stream_u64);
-    pico_boltz::launch_flash_attn_pair_bias_fp32(
+    pico_boltz2::launch_flash_attn_pair_bias_fp32(
         qkvg, q_bias, pair_bias, mask,
         reinterpret_cast<__nv_bfloat16*>(out3_bf16),
         out_fp32, BM, N, H, D, mult, stream);
@@ -214,7 +214,7 @@ int pico_boltz_flash_attn_pair_bias(
 }
 
 // Flat pointer table per layer: 13 uint64_t device pointers per layer (total 13 * L)
-int pico_boltz_diffusion_transformer_forward(
+int pico_boltz2_diffusion_transformer_forward(
     float* d_a,
     const float* d_s,
     const float* d_pair_bias,
@@ -232,11 +232,11 @@ int pico_boltz_diffusion_transformer_forward(
     float* ws_og_all,
     float* ws_tmp,
     uint64_t stream_u64) {
-    auto handle = pico_boltz::get_cublas();
+    auto handle = pico_boltz2::get_cublas();
     if (!handle) return -1;
     cudaStream_t stream = reinterpret_cast<cudaStream_t>(stream_u64);
 
-    std::vector<pico_boltz::LayerWeights> layers(L);
+    std::vector<pico_boltz2::LayerWeights> layers(L);
     for (int l = 0; l < L; ++l) {
         const uint64_t* p = layer_ptrs_host + l * 13;
         layers[l].adaln1_s_norm_w = reinterpret_cast<const float*>(p[0]);
@@ -255,20 +255,20 @@ int pico_boltz_diffusion_transformer_forward(
     }
 
     try {
-        pico_boltz::diffusion_transformer_forward_cuda(
+        pico_boltz2::diffusion_transformer_forward_cuda(
             handle, d_a, d_s, d_pair_bias, d_mask,
             reinterpret_cast<const __nv_bfloat16*>(d_all_og_w3),
             layers.data(), L, BM, N, D, H, H_inner, mult,
             reinterpret_cast<__nv_bfloat16*>(ws_act3),
             ws_og_all, ws_tmp, stream);
     } catch (const std::exception& e) {
-        fprintf(stderr, "[pico-boltz] %s\n", e.what());
+        fprintf(stderr, "[pico-boltz2] %s\n", e.what());
         return -2;
     }
     return (int)cudaGetLastError();
 }
 
-int pico_boltz_transition_bf16(
+int pico_boltz2_transition_bf16(
     const void* x,
     int x_is_f32,
     const float* norm_w,
@@ -284,11 +284,11 @@ int pico_boltz_transition_bf16(
     int H,
     int add_residual,
     uint64_t stream_u64) {
-    auto handle = pico_boltz::get_cublas();
+    auto handle = pico_boltz2::get_cublas();
     if (!handle) return -1;
     cudaStream_t stream = reinterpret_cast<cudaStream_t>(stream_u64);
     try {
-        pico_boltz::transition_bf16_forward_cuda(
+        pico_boltz2::transition_bf16_forward_cuda(
             handle,
             x, x_is_f32 != 0,
             norm_w, norm_b,
@@ -300,13 +300,13 @@ int pico_boltz_transition_bf16(
             reinterpret_cast<__nv_bfloat16*>(ws_h),
             M, D, H, add_residual != 0, stream);
     } catch (const std::exception& e) {
-        fprintf(stderr, "[pico-boltz] %s\n", e.what());
+        fprintf(stderr, "[pico-boltz2] %s\n", e.what());
         return -2;
     }
     return (int)cudaGetLastError();
 }
 
-int pico_boltz_triangle_mul_bf16(
+int pico_boltz2_triangle_mul_bf16(
     const void* x,
     int x_is_f32,
     const float* mask,
@@ -326,11 +326,11 @@ int pico_boltz_triangle_mul_bf16(
     int outgoing,
     int add_residual,
     uint64_t stream_u64) {
-    auto handle = pico_boltz::get_cublas();
+    auto handle = pico_boltz2::get_cublas();
     if (!handle) return -1;
     cudaStream_t stream = reinterpret_cast<cudaStream_t>(stream_u64);
     try {
-        pico_boltz::triangle_mul_bf16_forward_cuda(
+        pico_boltz2::triangle_mul_bf16_forward_cuda(
             handle,
             x, x_is_f32 != 0,
             mask, norm_in_w, norm_in_b,
@@ -345,13 +345,13 @@ int pico_boltz_triangle_mul_bf16(
             ws_O_f32,
             N, outgoing != 0, add_residual != 0, stream);
     } catch (const std::exception& e) {
-        fprintf(stderr, "[pico-boltz] %s\n", e.what());
+        fprintf(stderr, "[pico-boltz2] %s\n", e.what());
         return -2;
     }
     return (int)cudaGetLastError();
 }
 
-int pico_boltz_triangle_attn_bf16(
+int pico_boltz2_triangle_attn_bf16(
     const void* x,
     int x_is_f32,
     const float* mask,
@@ -367,11 +367,11 @@ int pico_boltz_triangle_attn_bf16(
     int starting,
     int add_residual,
     uint64_t stream_u64) {
-    auto handle = pico_boltz::get_cublas();
+    auto handle = pico_boltz2::get_cublas();
     if (!handle) return -1;
     cudaStream_t stream = reinterpret_cast<cudaStream_t>(stream_u64);
     try {
-        pico_boltz::triangle_attn_bf16_forward_cuda(
+        pico_boltz2::triangle_attn_bf16_forward_cuda(
             handle,
             x, x_is_f32 != 0,
             mask, ln_w, ln_b,
@@ -383,7 +383,7 @@ int pico_boltz_triangle_attn_bf16(
             reinterpret_cast<__nv_bfloat16*>(ws_bias),
             N, starting != 0, add_residual != 0, stream);
     } catch (const std::exception& e) {
-        fprintf(stderr, "[pico-boltz] %s\n", e.what());
+        fprintf(stderr, "[pico-boltz2] %s\n", e.what());
         return -2;
     }
     return (int)cudaGetLastError();

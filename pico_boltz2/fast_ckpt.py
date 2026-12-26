@@ -188,7 +188,7 @@ def install_fast_checkpoint_loader() -> None:
     import lightning_fabric.utilities.cloud_io as cio
     import pytorch_lightning.core.saving as sv
 
-    if getattr(sv._load_state, "_pico_boltz_fast", False):
+    if getattr(sv._load_state, "_pico_boltz2_fast", False):
         return
 
     orig_cio_load = cio._load
@@ -209,6 +209,6 @@ def install_fast_checkpoint_loader() -> None:
                     pass
         return orig_cio_load(path_or_url, map_location=map_location, weights_only=weights_only)
 
-    _fast_load_state._pico_boltz_fast = True  # type: ignore[attr-defined]
+    _fast_load_state._pico_boltz2_fast = True  # type: ignore[attr-defined]
     cio._load = mmap_cio_load
     sv._load_state = _fast_load_state

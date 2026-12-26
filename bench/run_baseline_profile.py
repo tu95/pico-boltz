@@ -291,11 +291,11 @@ def run_boltz_cli_profiled(args: argparse.Namespace) -> int:
 
     orig_load = Boltz2.load_from_checkpoint
 
-    if args.pico_boltz and not args.no_fast_load:
+    if args.pico_boltz2 and not args.no_fast_load:
         repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         if repo_root not in sys.path:
             sys.path.insert(0, repo_root)
-        from pico_boltz.fast_ckpt import install_fast_checkpoint_loader
+        from pico_boltz2.fast_ckpt import install_fast_checkpoint_loader
 
         install_fast_checkpoint_loader()
 
@@ -308,11 +308,11 @@ def run_boltz_cli_profiled(args: argparse.Namespace) -> int:
         model = orig_load(*largs, **lkwargs)
         load_times_ms.append((time.perf_counter() - t_ld) * 1e3)
 
-        if args.pico_boltz:
+        if args.pico_boltz2:
             repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             if repo_root not in sys.path:
                 sys.path.insert(0, repo_root)
-            from pico_boltz import patch_boltz2_model
+            from pico_boltz2 import patch_boltz2_model
 
             pinfo = patch_boltz2_model(
                 model,
@@ -322,7 +322,7 @@ def run_boltz_cli_profiled(args: argparse.Namespace) -> int:
                 enable_cuda_graph=not args.no_cuda_graph,
                 fix_affinity_use_kernels=(not args.no_kernels) and (not args.strict_affinity_parity),
             )
-            print(f"[pico-boltz] Patched {prefix} model: {pinfo}", flush=True)
+            print(f"[pico-boltz2] Patched {prefix} model: {pinfo}", flush=True)
 
         if args.dump_tensors and not is_aff:
             orig_fwd = model.forward
@@ -437,7 +437,7 @@ def run_boltz_cli_profiled(args: argparse.Namespace) -> int:
         "sampling_steps": args.sampling_steps,
         "diffusion_samples": args.diffusion_samples,
         "no_kernels": args.no_kernels,
-        "pico_boltz": args.pico_boltz,
+        "pico_boltz2": args.pico_boltz2,
         "wall_ms": round(wall_ms, 2),
         "gpu_forward_ms": gpu_forward_ms,
         "ckpt_load_ms": load_ms,
@@ -470,8 +470,8 @@ def main() -> int:
     ap.add_argument("--num-workers", type=int, default=0)
     ap.add_argument("--use-msa-server", action="store_true", help="Use ColabFold MSA server (off by default)")
     ap.add_argument("--no-kernels", action="store_true", help="Disable cuEquivariance kernels (baseline comparison)")
-    ap.add_argument("--pico-boltz", action="store_true", help="Enable pico-boltz zero-loss Blackwell CUDA acceleration")
-    ap.add_argument("--no-cuda-graph", action="store_true", help="Disable CUDA Graph capture in pico-boltz")
+    ap.add_argument("--pico-boltz2", action="store_true", help="Enable pico-boltz2 zero-loss Blackwell CUDA acceleration")
+    ap.add_argument("--no-cuda-graph", action="store_true", help="Disable CUDA Graph capture in pico-boltz2")
     ap.add_argument("--no-fast-load", action="store_true", help="Disable zero-copy mmap fast checkpoint loader")
     ap.add_argument("--strict-affinity-parity", action="store_true", help="Keep boltz2_aff Pairformer native for 0.000000 6-decimal affinity parity (still accelerates aff Diffusion 2.3x + struct full)")
     ap.add_argument("--accelerator", default="gpu", choices=["gpu", "cpu"])

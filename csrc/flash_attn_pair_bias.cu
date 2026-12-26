@@ -1,5 +1,5 @@
 /*
- * pico-boltz: Exact-FP32 Tensor Core (BF16x6 mma.sync) Online-Softmax Flash-Attention
+ * pico-boltz2: Exact-FP32 Tensor Core (BF16x6 mma.sync) Online-Softmax Flash-Attention
  * with Pair Bias + Gate Epilogue + Inline BF16x3 Output Split.
  * License: MIT
  *
@@ -17,7 +17,7 @@
 #include <cfloat>
 #include <cstdint>
 
-namespace pico_boltz {
+namespace pico_boltz2 {
 
 __device__ __forceinline__ uint32_t pack_bf2(__nv_bfloat16 a, __nv_bfloat16 b) {
     uint16_t ua = *reinterpret_cast<const uint16_t*>(&a);
@@ -404,4 +404,4 @@ void launch_flash_attn_pair_bias_fp32(
     }
 }
 
-}  // namespace pico_boltz
+}  // namespace pico_boltz2

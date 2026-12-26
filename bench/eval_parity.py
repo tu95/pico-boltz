@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Strict Zero-Loss Scientific & Numerical Parity Gate for pico-boltz vs Official Boltz-2.
+Strict Zero-Loss Scientific & Numerical Parity Gate for pico-boltz2 vs Official Boltz-2.
 
 Compares a candidate inference directory against an official PyTorch Boltz-2 reference
 directory generated under identical inputs and random seed.
@@ -450,7 +450,7 @@ def run_parity_gate(
 def main() -> int:
     ap = argparse.ArgumentParser(description="Strict zero-loss Boltz-2 parity evaluator")
     ap.add_argument("--ref-dir", required=True, help="Official PyTorch Boltz-2 reference output dir")
-    ap.add_argument("--cand-dir", required=True, help="Candidate pico-boltz output dir")
+    ap.add_argument("--cand-dir", required=True, help="Candidate pico-boltz2 output dir")
     ap.add_argument("--out-json", default=None, help="Optional JSON report path")
     ap.add_argument("--max-all-rmsd", type=float, default=0.05)
     ap.add_argument("--max-ca-rmsd", type=float, default=0.05)

@@ -1,5 +1,5 @@
 /*
- * pico-boltz: Fused Exact-FP32 BF16x6 DiffusionTransformer Engine (24-Layer Full Forward).
+ * pico-boltz2: Fused Exact-FP32 BF16x6 DiffusionTransformer Engine (24-Layer Full Forward).
  * License: MIT
  *
  * Implements Boltz-2 DiffusionTransformer (boltz/model/modules/transformersv2.py) with 100%
@@ -21,7 +21,7 @@
 #include <cstdio>
 #include <stdexcept>
 
-namespace pico_boltz {
+namespace pico_boltz2 {
 
 // Declared in flash_attn_pair_bias.cu
 void launch_flash_attn_pair_bias_fp32(
@@ -453,4 +453,4 @@ void diffusion_transformer_forward_cuda(
     }
 }
 
-}  // namespace pico_boltz
+}  // namespace pico_boltz2
