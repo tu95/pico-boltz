@@ -82,22 +82,26 @@ class TestEvalParity(unittest.TestCase):
             l_cand = (self.lig + rng.normal(scale=0.005, size=self.lig.shape)) @ self.R + self.t
             _write_synthetic_cif(os.path.join(cand_dir, "case_model_0.cif"), p_cand, l_cand)
 
-            json.dump(
-                {"confidence_score": 0.912, "ptm": 0.891, "iptm": 0.873, "complex_plddt": 0.920},
-                open(os.path.join(ref_dir, "confidence_case_model_0.json"), "w"),
-            )
-            json.dump(
-                {"confidence_score": 0.911, "ptm": 0.892, "iptm": 0.872, "complex_plddt": 0.919},
-                open(os.path.join(cand_dir, "confidence_case_model_0.json"), "w"),
-            )
-            json.dump(
-                {"affinity_pred_value": -1.42, "affinity_probability_binary": 0.884},
-                open(os.path.join(ref_dir, "affinity_case.json"), "w"),
-            )
-            json.dump(
-                {"affinity_pred_value": -1.415, "affinity_probability_binary": 0.883},
-                open(os.path.join(cand_dir, "affinity_case.json"), "w"),
-            )
+            with open(os.path.join(ref_dir, "confidence_case_model_0.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {"confidence_score": 0.912, "ptm": 0.891, "iptm": 0.873, "complex_plddt": 0.920},
+                    f,
+                )
+            with open(os.path.join(cand_dir, "confidence_case_model_0.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {"confidence_score": 0.911, "ptm": 0.892, "iptm": 0.872, "complex_plddt": 0.919},
+                    f,
+                )
+            with open(os.path.join(ref_dir, "affinity_case.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {"affinity_pred_value": -1.42, "affinity_probability_binary": 0.884},
+                    f,
+                )
+            with open(os.path.join(cand_dir, "affinity_case.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {"affinity_pred_value": -1.415, "affinity_probability_binary": 0.883},
+                    f,
+                )
             z_ref = rng.normal(size=(32, 32, 16)).astype(np.float32)
             np.savez(os.path.join(ref_dir, "tensors.npz"), z=z_ref)
             np.savez(
@@ -135,14 +139,16 @@ class TestEvalParity(unittest.TestCase):
 
             _write_synthetic_cif(os.path.join(ref_dir, "case_model_0.cif"), self.prot, self.lig)
             _write_synthetic_cif(os.path.join(cand_dir, "case_model_0.cif"), self.prot, self.lig)
-            json.dump(
-                {"affinity_pred_value": -1.40, "affinity_probability_binary": 0.90},
-                open(os.path.join(ref_dir, "affinity_case.json"), "w"),
-            )
-            json.dump(
-                {"affinity_pred_value": -1.10, "affinity_probability_binary": 0.72},
-                open(os.path.join(cand_dir, "affinity_case.json"), "w"),
-            )
+            with open(os.path.join(ref_dir, "affinity_case.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {"affinity_pred_value": -1.40, "affinity_probability_binary": 0.90},
+                    f,
+                )
+            with open(os.path.join(cand_dir, "affinity_case.json"), "w", encoding="utf-8") as f:
+                json.dump(
+                    {"affinity_pred_value": -1.10, "affinity_probability_binary": 0.72},
+                    f,
+                )
             rng = np.random.default_rng(7)
             z = rng.normal(size=(16, 16, 8)).astype(np.float32)
             np.savez(os.path.join(ref_dir, "tensors.npz"), z=z)

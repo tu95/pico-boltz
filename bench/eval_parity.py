@@ -263,8 +263,10 @@ def evaluate_structures(ref_cif: str, cand_cif: str) -> Dict[str, object]:
 def evaluate_json_scalars(
     ref_path: str, cand_path: str, keys: List[str]
 ) -> Dict[str, Dict[str, float]]:
-    ref_d = json.load(open(ref_path, "r", encoding="utf-8"))
-    cand_d = json.load(open(cand_path, "r", encoding="utf-8"))
+    with open(ref_path, "r", encoding="utf-8") as f:
+        ref_d = json.load(f)
+    with open(cand_path, "r", encoding="utf-8") as f:
+        cand_d = json.load(f)
     res: Dict[str, Dict[str, float]] = {}
     for k in keys:
         if k in ref_d and k in cand_d:
