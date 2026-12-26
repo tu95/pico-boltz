@@ -55,7 +55,7 @@ python3 tests/test_diffusion_parity.py && python3 tests/test_pairformer_parity.p
 
 Architecture notes live in [`docs/BOLTZ2_ARCHITECTURE.md`](docs/BOLTZ2_ARCHITECTURE.md); version history lives in [Releases](https://github.com/tu95/pico-boltz2/releases).
 
-## License
+## License & Attribution
 
 - `pico-boltz2` is released under the [MIT License](LICENSE).
-- Target model architecture and weights follow [Boltz-2 (`jwohlwend/boltz`)](https://github.com/jwohlwend/boltz) (MIT).
+- Target model architecture and weights: [Boltz-2 (`jwohlwend/boltz`)](https://github.com/jwohlwend/boltz) (`https://github.com/jwohlwend/boltz`, MIT License).
