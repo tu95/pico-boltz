@@ -1,57 +1,57 @@
-# `pico-boltz` Roadmap & Backlog
+# `pico-boltz` Roadmap & Engineering Status
 
-Every phase obeys the **Strict Zero-Loss Scientific Parity Iron Law**: no kernel or runtime change is merged unless `bench/eval_parity.py` passes against official upstream `Boltz-2` under identical seeds and inputs.
+Every phase obeys the **Strict Zero-Loss Scientific Parity Iron Law**: no kernel or runtime change is merged unless verified by `bench/eval_parity.py` and standalone unit parity suites against official upstream PyTorch `Boltz-2` under identical seeds and inputs.
 
 ---
 
-## Phase 0 — Baseline, Scientific Parity Gate & Operator Profiling *(Current)*
-- [x] Create public MIT repository `tu95/pico-boltz`
-- [x] Build canonical 5-case biological benchmark suite (`bench/suite/`, spanning `N ≈ 150 → 1,200+` tokens, structure + binding affinity)
-- [x] Build strict zero-loss scientific & tensor parity evaluator (`bench/eval_parity.py` + unit tests `tests/test_eval_parity.py`):
-  - Kabsch-aligned **All-Atom RMSD**, **Cα RMSD**, **Ligand Heavy-Atom RMSD**
+## Phase 0 — Baseline, Scientific Parity Gate & Operator Profiling *(Complete)*
+- [x] Create public MIT repository [`tu95/pico-boltz`](https://github.com/tu95/pico-boltz)
+- [x] Build canonical 5-case biological benchmark suite (`bench/suite/`, spanning `N ≈ 288 → 1,255` tokens, structure + binding affinity)
+- [x] Build strict zero-loss scientific & tensor parity evaluator (`bench/eval_parity.py` + `tests/test_eval_parity.py`):
+  - Kabsch-aligned **All-Atom RMSD**, **Cα RMSD**, **Ligand Heavy-Atom RMSD** (receptor-aligned & self-aligned)
   - **All-Atom & Cα lDDT** (superposition-free local distance difference test, `R0 = 15 Å`, thresholds `0.5/1/2/4 Å`)
-  - **Confidence** (`pLDDT`, `pTM`, `ipTM`, `complex_plddt`) MAE & max-abs diff
-  - **Binding Affinity** (`affinity_pred_value`, `affinity_probability_binary`) MAE diff
-  - **Per-layer tensor** cosine similarity / relative RMS / max-abs diff
-- [x] Build deterministic official Boltz-2 runner + fine-grained operator CUDA-event profiler + NVTX markers + 200-step trajectory exporter (`bench/run_baseline_profile.py`)
-- [ ] Run Phase 0 baseline & `nsys` operator profile on dedicated Blackwell Thor (`sm_110a`) / GB10 (`sm_121a`) host
-- [ ] Publish exact Phase 0 operator flame-breakdown table (ms, % wall time, peak VRAM, achieved TFLOPS / GB/s)
+  - **Confidence** (`confidence_score`, `pTM`, `ipTM`, `complex_plddt`, `complex_iplddt`, `complex_pde`) max-abs gates
+  - **Binding Affinity** (`affinity_pred_value`, `affinity_probability_binary`, `value1`, `value2`) max-abs gates
+  - **Per-layer tensor** cosine similarity / relative RMS / max-abs gates (`s`, `z`, `pdistogram`, `sample_atom_coords`)
+- [x] Build deterministic official Boltz-2 runner + fine-grained CUDA-event profiler + NVTX markers + 200-step trajectory exporter (`bench/run_baseline_profile.py`)
+- [x] Capture official PyTorch Eager & NVIDIA `cuEquivariance 0.10.0` baselines on Blackwell Thor (`sm_110a`, 58.68 GiB unified memory)
 
 ---
 
-## Phase 1 — Blackwell `tcgen05` Zero-Loss Pairformer Triangle Kernels (`csrc/`)
-*Target: eliminate the ~70%–80% Pairformer $O(N^3)$ bottleneck and DRAM round-trips while keeping strict `BF16`/`FP32` parity.*
-- [ ] **Fused `TriangleMultiplicationOutgoing` & `TriangleMultiplicationIncoming`**:
-  - Fuse `LayerNorm -> p_in/g_in -> sigmoid * mask -> BF16/TF32/FP32-accum tcgen05 GEMM (bikd,bjkd / bkid,bkjd) -> LayerNorm -> p_out * sigmoid(g_out)`
-  - Eliminate intermediate `[B, N, N, 256]` FP32 cast and multi-pass DRAM traffic
-  - Target `sm_110a` (14-SM 7× `cta_group::2` clusters), `sm_121a`, `sm_120`, `sm_100`
-- [ ] **Fused `TriangleAttentionStartingNode` & `TriangleAttentionEndingNode`**:
-  - Flash/FA3-style `tcgen05` online-softmax attention with fused `tri_bias [H, N, N]` + `mask_bias` + output gate
-  - Eliminate explicit `EndingNode` `[N, N, 128]` transpose copies via strided TMA/coalesced tiles
-  - Zero-OOM static activation arena (eliminate PyTorch caching-allocator fragmentation)
-- [ ] **Fused `Transition` (SwiGLU on `N^2`) & `AttentionPairBias` (Sequence track)**
-- [ ] Pass `bench/eval_parity.py` (`0` structural/affinity regression) and publish Phase 1 before/after speedup table
+## Phase 1 — Knife 1 & Knife 2: Native Blackwell Zero-Loss CUDA Kernels (`csrc/`) *(Complete)*
+- [x] **Knife 1 — Exact-FP32 `BF16x6` Diffusion Engine + Persistent CUDA Graph (`csrc/bf16x6_gemm.cuh`, `csrc/diffusion_kernels.cu`, `csrc/flash_attn_pair_bias.cu`)**:
+  - Exact 24-bit IEEE-754 FP32 matrix multiplication via pre-packed 3-slice `BF16x6` Tensor Cores (`rel_rms ~ 7.8e-7` vs FP64)
+  - All 24 `DiffusionTransformer` layers executed in a single C++/CUDA call (`1-shot` fused `output_projection`, fused AdaLN + inline `BF16x3` split, fused `QKV+G`, exact-FP32 online-softmax Flash-Attention-with-Pair-Bias, fused `SwiGLU-Triple`)
+  - Pre-transposed `token_trans_bias` cached via `weakref` across all 200 denoising steps + persistent CUDA Graph capture per `(BM, N, mult)`
+  - Exact-FP32 `PicoBF16x6Linear` across 101 `AtomAttentionEncoder` / `AtomAttentionDecoder` / `SingleConditioner` layers
+  - **Result**: `2.46×–2.93×` speedup on `DiffusionTransformer` with **`0.000000` 6-decimal affinity parity** (`diff_only` bisection verified)
+- [x] **Knife 2 — Native Blackwell `sm_110a` Pairformer Kernels (`csrc/triangle_attention.cu`, `csrc/pairformer_kernels.cu`)**:
+  - Hand-written PTX `mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32` Flash-Triangle-Attention (`StartingNode` & `EndingNode`): zero `[N,H,N,D]` permute copies, zero FP32 bias cast, zero `[N,H,N,N]` score allocation, fused `EndingNode` LayerNorm+transpose & epilogue transpose-back (`4.45×–5.71×` vs Eager, **`1.40×–1.60×` faster than NVIDIA official `cuEquivariance 0.10.0`**!)
+  - Native FP32-in / TF32-Tensor-Core / FP32-out fused `TriangleMultiplication` (`Outgoing` & `Incoming`, `3.59×–3.85×` vs Eager, eliminating `cuEq` BF16 sidechain/loop drift)
+  - Fused `Transition` (`LayerNorm -> [fc1;fc2] -> SiLU*mul -> fc3`)
+  - **Result**: Case 02 (`EGFR + Erlotinib`) & Case 03 (`PD-L1 + BMS-202`) achieve **`0.017–0.023 Å` All-Atom RMSD**, **`0.009–0.012 Å` Ligand RMSD**, **`1.0000` lDDT**, **`status: PASS`** (all 14/14 gates)
 
 ---
 
-## Phase 2 — Static CUDA Graph 200-Step AtomDiffusion & End-to-End C++ Runtime
-*Target: crush launch overhead across 200 diffusion steps, ConfidenceModule, and AffinityModule.*
-- [ ] Fuse `AtomAttentionEncoder` / `AtomAttentionDecoder` (`32×128` windowed atom attention) + `DiffusionTransformer`
-- [ ] Capture the 200-step denoising loop into a single persistent **PDL CUDA Graph** (static shapes, zero Python dispatch overhead)
-- [ ] Pure C++/CUDA standalone `pico-boltz` inference binary + optional drop-in PyTorch C++ extension (`pico_boltz_ops`)
-- [ ] Integrate local private MSA pipeline (`MMseqs2-GPU` with Blackwell DPX instructions) for 100% offline zero-data-egress deployments
+## Phase 2 — Knife 3: Zero-Copy Fast Checkpoint Loader & Persistent Warm Daemon (`pico_boltz/`) *(Complete)*
+- [x] **Knife 3A — Zero-Copy `mmap` + Skip-SciPy-Init Checkpoint Loader (`pico_boltz/fast_ckpt.py`)**:
+  - Root-caused `36.8 s` of upstream `41.5 s` cold load to 472 redundant `scipy.stats.truncnorm.rvs()` CPU calls during `Boltz2.__init__` immediately overwritten by `load_state_dict()`
+  - Zero-copy `torch.load(..., mmap=True)` + `assign=True` + safe strict-mode init skip: **`22.32 s → 1.47 s` (`15.2×` faster single ckpt)**, **`41.6 s → 3.0 s` dual ckpt**, verified **`0 / 5,037` bit differences** (`tests/test_fast_ckpt_parity.py`)
+- [x] **Knife 3B — Zero-Dependency Persistent Warm Inference Daemon (`pico_boltz/server.py`) & CLI (`python3 -m pico_boltz`)**:
+  - Stdlib `ThreadingHTTPServer` (`GET /health`, `POST /v1/predict`) keeping patched `struct` + `aff` resident (`3.81 GiB` VRAM, `3.99 s` cold boot)
+  - Eliminates `100%` of checkpoint reload (`ckpt_load = 0.0 s`): Case 02 warm end-to-end **`67.4 s`** (`3.29×` vs Eager `221.9 s`, `2.87×` vs NVIDIA `cuEquivariance` `193.2 s`)
+- [x] Add `--strict-affinity-parity` option (`0.000000` 6-decimal affinity parity against upstream `boltz2_aff.ckpt`)
 
 ---
 
-## Phase 3 — Visual Showcase, Zero-Jitter 3D Web Workbench & Open-Source Video Pipeline *(Backlog — Approved by `@root`)*
-*Goal: make the speedup unmistakably obvious even to non-biologists while giving labs a zero-setup browser workbench.*
-- [ ] **200-Step Live Diffusion Folding Visualization**:
-  - Export intermediate denoising trajectories (`step_000.cif → step_200.cif`) from both official PyTorch Boltz-2 and `pico-boltz`
-  - **Side-by-side split-screen race**: chaotic 3D atomic noise cloud collapsing in real time into folded ribbons + glowing small-molecule drug snapping into the binding pocket (e.g., EGFR + Erlotinib, PD-L1 + BMS-202, GLP-1R), paired with a live millisecond stopwatch, GPU power/VRAM telemetry, and `4090 OOM vs ¥3,500 Thor 48 GiB` contrast
-- [ ] **Cinema-Grade Automated Rendering Pipeline (`viz/`)**:
-  - **`Blender` + `MolecularNodes`** script: batch-render Nature-cover-grade 4K 60fps ray-traced folding animations from exported `.cif` trajectories
-  - **`ChimeraX` / `PyMOL`** script: auto-generate zero-loss structural superposition figures (official reference translucent silver vs `pico-boltz` cyan/gold, showing `RMSD ≈ 0.00 Å` exact overlap)
-  - **`nsys` Before/After Flame-Timeline** comparison visuals
-- [ ] **Zero-Jitter (`0.000 px`) Private Web Molecular Workbench**:
-  - Reuse `pico-thor v0.14.0` zero-jitter single-port C++20 Web Console + API key/security hardening
-  - Embed open-source **`Mol*` (Molstar)** WebGL 3D viewer for live browser-native folding playback, binding-pocket inspection, hydrogen-bond visualization, and batch affinity ranking
+## Phase 3 — Next-Wave Kernels, Visual Showcase & Zero-Jitter 3D Web Workbench *(Backlog)*
+- [ ] **Phase 3A — Kernel Wave 2**:
+  - Fuse `AtomAttentionEncoder` / `AtomAttentionDecoder` (`32×128` windowed atom attention) into persistent CUDA Graphs
+  - `tcgen05` `cta_group::2` 2-SM TMA `TriangleAttention` & `TriangleMultiplication` for `N >= 1,024` ultra-large complexes
+  - Portable `sm_121a` (DGX Spark GB10), `sm_120` (RTX 5090 / PRO 6000), and `sm_100` (B200) pre-tuned builds
+- [ ] **Phase 3B — 200-Step Live Diffusion Folding Visualization (`viz/`)**:
+  - Side-by-side split-screen folding race (`Official Boltz-2` vs `pico-boltz` with live stopwatch, VRAM telemetry, and RMSD superposition)
+  - Automated `Blender + MolecularNodes` & `ChimeraX / PyMOL` rendering scripts from `--dump-trajectory` `.cif` frames
+- [ ] **Phase 3C — Zero-Jitter (`0.000 px`) Private Web Molecular Workbench**:
+  - Single-port hardened web console with embedded **`Mol*` (Molstar)** WebGL 3D viewer, live pocket inspection, and batch virtual-screening queue
+  - Optional offline local MSA (`MMseqs2-GPU`) for air-gapped pharmaceutical intranets

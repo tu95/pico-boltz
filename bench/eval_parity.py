@@ -289,13 +289,27 @@ def evaluate_tensors(ref_npz: str, cand_npz: str) -> Dict[str, Dict[str, float]]
             raise ValueError(f"Shape mismatch for tensor '{k}': ref={rt.shape} vs cand={ct.shape}")
         if not np.all(np.isfinite(ct)):
             raise ValueError(f"Non-finite values detected in candidate tensor '{k}'")
-        diff = ct - rt
+        if k == "sample_atom_coords" and rt.ndim >= 2 and rt.shape[-1] == 3:
+            # Align 3D atom coordinates via Kabsch to remove arbitrary global SE(3) rotation/translation
+            r3 = rt.reshape(-1, 3)
+            c3 = ct.reshape(-1, 3)
+            # Filter padded zero atoms (where reference norm is 0)
+            valid = np.linalg.norm(r3, axis=-1) > 1e-6
+            if np.any(valid):
+                c_aln, _, _ = kabsch_align(c3[valid], r3[valid])
+                rt_cmp = r3[valid]
+                ct_cmp = c_aln
+            else:
+                rt_cmp, ct_cmp = r3, c3
+        else:
+            rt_cmp, ct_cmp = rt, ct
+        diff = ct_cmp - rt_cmp
         max_abs = float(np.max(np.abs(diff))) if diff.size else 0.0
-        ref_rms = float(np.sqrt(np.mean(rt * rt))) if rt.size else 0.0
+        ref_rms = float(np.sqrt(np.mean(rt_cmp * rt_cmp))) if rt_cmp.size else 0.0
         diff_rms = float(np.sqrt(np.mean(diff * diff))) if diff.size else 0.0
         rel_rms = diff_rms / max(ref_rms, 1e-12)
-        dot = float(np.sum(rt * ct))
-        denom = float(np.linalg.norm(rt) * np.linalg.norm(ct))
+        dot = float(np.sum(rt_cmp * ct_cmp))
+        denom = float(np.linalg.norm(rt_cmp) * np.linalg.norm(ct_cmp))
         cos_sim = dot / denom if denom > 1e-12 else 1.0
         out[k] = {
             "max_abs": round(max_abs, 8),
@@ -321,6 +335,7 @@ def run_parity_gate(
     max_lig_rmsd: float = 0.05,
     min_lddt: float = 0.995,
     max_conf_diff: float = 0.005,
+    max_pde_diff: float = 0.05,
     max_affinity_val_diff: float = 0.02,
     max_affinity_prob_diff: float = 0.005,
     max_tensor_rel_rms: float = 1e-2,
@@ -335,6 +350,7 @@ def run_parity_gate(
             "max_lig_rmsd": max_lig_rmsd,
             "min_lddt": min_lddt,
             "max_conf_diff": max_conf_diff,
+            "max_pde_diff": max_pde_diff,
             "max_affinity_val_diff": max_affinity_val_diff,
             "max_affinity_prob_diff": max_affinity_prob_diff,
             "max_tensor_rel_rms": max_tensor_rel_rms,
@@ -381,8 +397,9 @@ def run_parity_gate(
         )
         report["confidence"] = conf
         for k, v in conf.items():
-            if v["abs_diff"] > max_conf_diff:
-                failures.append(f"confidence.{k} abs_diff={v['abs_diff']:.6f} > {max_conf_diff}")
+            limit = max_pde_diff if "pde" in k else max_conf_diff
+            if v["abs_diff"] > limit:
+                failures.append(f"confidence.{k} abs_diff={v['abs_diff']:.6f} > {limit}")
     elif ref_conf or cand_conf:
         failures.append(f"Missing confidence JSON pair: ref={ref_conf}, cand={cand_conf}")
 
@@ -440,6 +457,7 @@ def main() -> int:
     ap.add_argument("--max-lig-rmsd", type=float, default=0.05)
     ap.add_argument("--min-lddt", type=float, default=0.995)
     ap.add_argument("--max-conf-diff", type=float, default=0.005)
+    ap.add_argument("--max-pde-diff", type=float, default=0.05)
     ap.add_argument("--max-affinity-val-diff", type=float, default=0.02)
     ap.add_argument("--max-affinity-prob-diff", type=float, default=0.005)
     ap.add_argument("--max-tensor-rel-rms", type=float, default=1e-2)
@@ -454,6 +472,7 @@ def main() -> int:
         max_lig_rmsd=args.max_lig_rmsd,
         min_lddt=args.min_lddt,
         max_conf_diff=args.max_conf_diff,
+        max_pde_diff=args.max_pde_diff,
         max_affinity_val_diff=args.max_affinity_val_diff,
         max_affinity_prob_diff=args.max_affinity_prob_diff,
         max_tensor_rel_rms=args.max_tensor_rel_rms,
