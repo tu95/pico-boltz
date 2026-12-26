@@ -1,0 +1,24 @@
+# Build & caches
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+*.o
+*.so
+*.cubin
+*.fatbin
+
+# Benchmark outputs, profiles, weights & rendered media
+results/
+weights/
+checkpoints/
+*.ckpt
+*.pt
+*.safetensors
+*.nsys-rep
+*.sqlite
+*.qdrep
+*.mp4
+*.blend
+.DS_Store

@@ -1,0 +1,14 @@
+# Human PD-L1 IgV homodimer (PDB: 5J89, 2 x 144aa) + BMS-202 small-molecule checkpoint inhibitor (CCD: 6GX, 35 heavy atoms)
+# Real immuno-oncology dimerization interface + binding affinity benchmark (~323 tokens)
+version: 1
+sequences:
+  - protein:
+      id: [A, B]
+      sequence: RIFAVFIFMTYWHLLNAFTVTVPKDLYVVEYGSNMTIECKFPVEKQLDLAALIVYWEMEDKNIIQFVHGEEDLKVQHSSYRQRARLLKDQLSLGNAALQITDVKLQDAGVYRCMISYGGADYKRITVKVNAPYAAALEHHHHHH
+      msa: empty
+  - ligand:
+      id: C
+      smiles: 'COc1nc(OCc2cccc(c2C)c3ccccc3)ccc1CNCCNC(C)=O'
+properties:
+  - affinity:
+      binder: C
